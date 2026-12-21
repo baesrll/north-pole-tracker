@@ -2,7 +2,7 @@
 
 A live Santa sleigh tracker for Windows, built with Electron. It runs fully offline and the map data is bundled.
 
-**[Download for Windows](https://github.com/baesrll/north-pole-tracker/releases/latest)**: open the `.exe`, nothing to install. The app isn't signed, so Windows may warn you the first time: click **More info**, then **Run anyway**.
+**[Download for Windows](https://github.com/baesrll/north-pole-tracker/raw/main/downloads/NorthPoleTracker-Portable-1.1.0.exe)**: open the `.exe`, nothing to install. The app isn't signed, so Windows may warn you the first time: click **More info**, then **Run anyway**.
 
 ![North Pole Tracker showing Santa at the North Pole over a snowy village](docs/screenshot.png)
 
