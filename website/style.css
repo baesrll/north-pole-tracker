@@ -1,0 +1,134 @@
+:root{color-scheme:dark;--bg:#07112a;--deep:#040a1c;--panel:rgba(13,27,62,.86);--line:rgba(140,185,255,.2);
+  --ink:#eef3ff;--dim:#b9c8e6;--red:#e8283c;--gold:#ffc94a;--ice:#7fd4ff}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.55 Outfit,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:50;width:100%;height:100%}
+h2{margin:0 0 6px;font-size:13px;font-weight:500;color:var(--dim)}
+button,select{font:inherit;font-size:15px;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--line);
+  border-radius:10px;padding:0 14px;min-height:44px;cursor:pointer}
+button:hover{background:rgba(255,255,255,.14)}
+button.on{background:var(--red);border-color:var(--red);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+select option{background:#0f1f45}
+a{color:var(--ice)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:20px;padding:10px 20px;background:rgba(4,10,28,.92);
+  border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font:700 26px/1 "Mountains of Christmas",cursive}
+.links{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.links a{color:var(--dim);text-decoration:none;padding:10px 12px;border-radius:8px}
+.links a:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+.badge{font-size:13px;font-weight:600;padding:6px 12px;border-radius:20px}
+.badge.live{color:#6ff0b8;border:1px solid #6ff0b8}
+.badge.sim{color:var(--gold);border:1px solid var(--gold)}
+
+.scene{position:fixed;inset:0;z-index:-1;background:#0b2358 url(scene.jpg) 51% 100%/cover no-repeat}
+.hero{text-align:center;padding:clamp(28px,7vh,72px) 20px 0;min-height:calc(100vh - 110px);min-height:calc(100svh - 110px)}
+.hero h1{margin:0;font:700 clamp(38px,3.8vw,54px)/1.05 "Mountains of Christmas",cursive;color:#fff;text-shadow:0 3px 18px rgba(3,10,32,.7)}
+.hero p{margin:12px auto 0;max-width:600px;color:#eef3ff;font-size:18px;text-shadow:0 1px 10px #030a20,0 0 3px #030a20}
+.hero .heroCount{font-size:clamp(20px,2.6vw,28px);font-weight:600;color:var(--gold);font-variant-numeric:tabular-nums}
+.cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.cta .btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:12px;background:var(--red);color:#fff;font-weight:600;text-decoration:none}
+.cta button{min-height:48px;padding:0 22px;border-radius:12px;background:rgba(7,17,42,.75)}
+.cta button:hover{background:rgba(7,17,42,.95)}
+main{display:block;padding-top:70px;background:linear-gradient(rgba(5,12,34,0),rgba(5,12,34,.74) 130px)}
+
+.tracker{max-width:1400px;margin:0 auto;padding:0 20px;display:grid;grid-template-columns:minmax(0,1fr) 350px;
+  grid-template-areas:"map side" "time time";gap:14px}
+.mapWrap{grid-area:map;position:relative;height:min(74vh,760px);min-height:440px;border-radius:20px;overflow:hidden;
+  background:rgba(5,12,34,.6);border:1px solid var(--line)}
+#map{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#map:active{cursor:grabbing}
+.mapTools{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:6px;flex-wrap:wrap}
+.mapTools button{background:rgba(7,17,42,.85)}
+.mapTools button.on{background:var(--red)}
+.banner{position:absolute;width:max-content;bottom:14px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);background:rgba(7,17,42,.9);
+  border:1px solid var(--line);padding:10px 18px;border-radius:30px;font-size:15px;text-align:center}
+.banner b{color:var(--gold);font-weight:600}
+.loader{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);pointer-events:none}
+
+aside{grid-area:side;display:flex;flex-direction:column;gap:10px;height:min(74vh,760px);min-height:440px;overflow-y:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.statusText{margin:0;font-size:16px;line-height:1.4;min-height:44px}
+.countdown{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.countdown div{background:rgba(232,40,60,.16);border:1px solid rgba(232,40,60,.45);border-radius:12px;text-align:center;padding:8px 0}
+.countdown b{display:block;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+.countdown span{font-size:13px;color:var(--dim)}
+.cdLabel{font-size:13px;color:var(--dim);margin:8px 0 0;text-align:center}
+.loc{display:grid;gap:12px}
+.loc b{display:block;font-size:21px;font-weight:600;line-height:1.2}
+.loc small{color:var(--dim);font-size:13px}
+#nextEta{color:var(--gold)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stats div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.stats b{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--gold)}
+input[type=text]{width:100%;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.07);
+  color:var(--ink);font:inherit;font-size:16px}
+.results{margin-top:6px;font-size:15px}
+.results button{display:flex;width:100%;justify-content:space-between;gap:8px;text-align:left;background:none;border:0;padding:8px 10px}
+.results button:hover{background:rgba(255,255,255,.08)}
+.results span{color:var(--gold);white-space:nowrap}
+.results p{margin:6px 0;color:var(--dim);font-size:14px}
+.log ol{list-style:none;margin:0;padding:0;font-size:15px}
+.log li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.log li span{color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.timeBar{grid-area:time;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--panel);
+  border:1px solid var(--line);border-radius:16px;padding:10px 14px}
+.timeCtl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.speedLbl{font-size:14px;color:var(--dim);margin-left:6px}
+#scrub{width:100%;accent-color:var(--red);min-height:44px}
+.scrubTime{font-size:15px;color:var(--dim);font-variant-numeric:tabular-nums;text-align:right;min-width:170px}
+
+.figures{max-width:1240px;margin:40px auto 0;padding:0 20px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.figures div{border-top:3px solid var(--red);padding-top:12px}
+.figures b{display:block;font-size:clamp(28px,3.6vw,42px);font-weight:700;line-height:1.1;color:#fff}
+.figures span{color:var(--dim)}
+
+.night{margin-top:56px;padding:56px 0;background:rgba(4,10,28,.5);border-block:1px solid var(--line)}
+.sectionTitle{font:700 clamp(32px,4.4vw,46px)/1.05 "Mountains of Christmas",cursive;color:#fff;margin:0 0 12px}
+.lead{max-width:70ch;color:var(--dim);font-size:17px;margin:0 0 26px}
+.zones{display:grid;gap:5px}
+.zone{display:grid;grid-template-columns:5.5em 9.5em minmax(0,1fr) 3em;gap:12px;align-items:center;font-size:15px}
+.zone .off{color:var(--dim);font-variant-numeric:tabular-nums}
+.zone .when{font-variant-numeric:tabular-nums;white-space:nowrap}
+.zone .bar{height:22px;border-radius:6px;background:rgba(127,212,255,.12);position:relative;overflow:hidden}
+.zone .bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#2a5bb3,#4f8be8);border-radius:6px}
+.zone .bar em{position:absolute;left:10px;top:0;line-height:22px;font-style:normal;font-size:13px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;right:8px}
+.zone .n{text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
+.zone.done .bar i{background:linear-gradient(90deg,#7a2232,#b23246)}
+.zone.now .bar i{background:linear-gradient(90deg,#d99a17,var(--gold))}
+.zone .bar em{text-shadow:0 0 4px #040a1c,0 0 2px #040a1c}
+.zone.now .bar em{font-weight:600}
+.zone.now .off,.zone.now .when{color:var(--gold);font-weight:600}
+.note{font-size:14px;color:var(--dim);margin:18px 0 0}
+
+.faq{padding:56px 0}
+.qs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.qs details{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:4px 18px}
+.qs summary{cursor:pointer;font-weight:600;font-size:17px;padding:12px 0;min-height:44px}
+.qs p{margin:0 0 14px;color:var(--dim)}
+
+.foot{background:var(--red);color:#fff;padding:26px 0}
+.foot .wrap{display:flex;gap:20px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.brandSm{font:700 26px/1 "Mountains of Christmas",cursive}
+
+@media(max-width:960px){
+  .tracker{grid-template-columns:minmax(0,1fr);grid-template-areas:"map" "time" "side"}
+  aside{height:auto;overflow:visible}
+  .mapWrap{height:62vh;min-height:380px}
+  .figures{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .qs{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:640px){
+  .top .links{display:none}
+  .timeBar{grid-template-columns:minmax(0,1fr)}
+  .scrubTime{text-align:left}
+  .zone{grid-template-columns:4.5em minmax(0,1fr) 2.5em}
+  .zone .when{display:none}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#snow{display:none}}

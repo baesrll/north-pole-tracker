@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>North Pole Tracker</title>
+<meta name="claude:search" content="A live Santa tracker website for Christmas Eve, with a spinning night-time globe that follows Santa's sleigh from city to city. Visitors watch a countdown to liftoff, see gifts delivered and distance flown, look up when Santa reaches their city, and replay the whole flight with a time slider. Set over an illustrated snowy village with northern lights, a full moon and falling snow, with a timeline of the night by time zone. Similar to a Christmas Eve sleigh radar or Santa flight map.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="scene" aria-hidden="true"></div>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<nav class="top">
+  <a class="brand" href="#tracker">
+    <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="#7fd4ff" stroke-opacity=".5" stroke-width="2"/><path d="M20 20 L20 3 A17 17 0 0 1 34.7 11.5Z" fill="#e8283c" fill-opacity=".55"/><path d="M20 7l2.4 10.6L33 20l-10.6 2.4L20 33l-2.4-10.6L7 20l10.6-2.4z" fill="#ffc94a"/></svg>
+    <span>North Pole Tracker</span>
+  </a>
+  <div class="links">
+    <a href="#tracker">Live map</a>
+    <a href="#night">The night</a>
+    <a href="#faq">Questions</a>
+  </div>
+  <div id="modeBadge" class="badge live">Live</div>
+</nav>
+
+<header class="hero">
+  <h1>Follow Santa’s sleigh, stop by stop</h1>
+  <p id="heroLine">Santa leaves the North Pole on Christmas Eve and works west with the midnight, one time zone at a time.</p>
+  <p id="heroCount" class="heroCount"></p>
+  <div class="cta"><a class="btn" href="#tracker">Open the live map</a><button id="heroPreview">Preview the flight</button></div>
+</header>
+
+<main>
+
+<section id="tracker" class="tracker">
+  <div class="mapWrap">
+    <canvas id="map" aria-label="Map showing Santa's position"></canvas>
+    <div class="mapTools">
+      <button id="btnGlobe" class="on">Globe</button>
+      <button id="btnFlat">Flat map</button>
+      <button id="btnFollow" class="on">Follow Santa</button>
+      <button id="btnZoomIn" aria-label="Zoom in">+</button>
+      <button id="btnZoomOut" aria-label="Zoom out">−</button>
+    </div>
+    <div id="banner" class="banner">Loading the radar…</div>
+    <div id="loader" class="loader">Loading map…</div>
+  </div>
+
+  <aside>
+    <div class="card status">
+      <h2>Santa’s status</h2>
+      <p id="statusText" class="statusText">Loading…</p>
+      <div class="countdown">
+        <div><b id="cdD">0</b><span>days</span></div>
+        <div><b id="cdH">0</b><span>hours</span></div>
+        <div><b id="cdM">0</b><span>min</span></div>
+        <div><b id="cdS">0</b><span>sec</span></div>
+      </div>
+      <p id="cdLabel" class="cdLabel"></p>
+    </div>
+
+    <div class="card loc">
+      <div><h2>Now</h2><b id="curLoc">North Pole</b><small id="curSub">Santa’s Village</small></div>
+      <div><h2>Next stop</h2><b id="nextLoc">—</b><small id="nextEta"></small></div>
+    </div>
+
+    <div class="stats">
+      <div><h2>Gifts delivered</h2><b id="stGifts">0</b></div>
+      <div><h2>Cookies eaten</h2><b id="stCookies">0</b></div>
+      <div><h2>Distance flown</h2><b id="stDist">0 km</b></div>
+      <div><h2>Sleigh speed</h2><b id="stSpeed">0 km/h</b></div>
+      <div><h2>Stops made</h2><b id="stStops">0</b></div>
+      <div><h2>Reindeer energy</h2><b id="stEnergy">100%</b></div>
+    </div>
+
+    <div class="card">
+      <h2><label for="search">When will Santa visit me?</label></h2>
+      <input id="search" type="text" placeholder="Type a city, e.g. London" autocomplete="off">
+      <div id="results" class="results"></div>
+    </div>
+
+    <div class="card log">
+      <h2>Recent stops</h2>
+      <ol id="log"></ol>
+    </div>
+  </aside>
+
+  <div class="timeBar">
+    <div class="timeCtl">
+      <button id="btnLive" class="on">Live</button>
+      <button id="btnPreview">Preview the flight</button>
+      <label for="speed" class="speedLbl">Speed</label>
+      <select id="speed">
+        <option value="60">1 min per sec</option>
+        <option value="600" selected>10 min per sec</option>
+        <option value="1800">30 min per sec</option>
+        <option value="3600">1 hour per sec</option>
+      </select>
+      <button id="btnPause">Pause</button>
+    </div>
+    <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Time of the flight">
+    <div id="scrubTime" class="scrubTime"></div>
+  </div>
+</section>
+
+<section class="figures">
+  <div><b id="fStops">647</b><span>cities on the route</span></div>
+  <div><b id="fCountries">221</b><span>countries and territories</span></div>
+  <div><b id="fZones">30</b><span>time zones crossed</span></div>
+  <div><b id="fKm">—</b><span>kilometres flown</span></div>
+  <div><b>26 h</b><span>from liftoff to landing</span></div>
+</section>
+
+<section id="night" class="night">
+  <div class="wrap">
+    <h2 class="sectionTitle">The night moves west, and so does Santa</h2>
+    <p class="lead">Midnight reaches the Pacific islands first. Santa follows it across Asia, Europe, Africa and the Americas, landing in each time zone just after its clocks strike twelve. Each bar shows how many stops he makes in that zone; the gold bar is where he is now.</p>
+    <div id="zones" class="zones"></div>
+    <p class="note">Times are shown in your own time zone. The route and timings are a playful estimate, not real flight data.</p>
+  </div>
+</section>
+
+<section id="faq" class="faq">
+  <div class="wrap">
+    <h2 class="sectionTitle">Questions from the Nice List</h2>
+    <div class="qs">
+      <details open><summary>When does Santa take off?</summary><p>On December 24 at 10:00 UTC. Check the countdown on the map for that time where you are. Before then he’s at the North Pole getting ready.</p></details>
+      <details><summary>How does he decide where to go next?</summary><p>He arrives in each time zone around local midnight, starting with the zones that reach midnight first (UTC+13) and ending with the last ones (UTC−11). Inside a zone he takes the shortest hops and keeps heading west.</p></details>
+      <details><summary>My town isn’t on the list. Does Santa skip it?</summary><p>Never. The map shows the bigger cities he flies over. Search for the nearest big city to get a good idea of when he’ll be in your area.</p></details>
+      <details><summary>Can I watch the whole flight before Christmas Eve?</summary><p>Yes. Press “Preview the flight” under the map, pick a speed, or drag the time slider to any moment of the night. Press “Live” to go back to real time.</p></details>
+      <details><summary>What if I’m still awake when he arrives?</summary><p>Santa only visits sleeping houses, so look up your city’s arrival time and be in bed well before it.</p></details>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span class="brandSm">North Pole Tracker</span>
+    <span>Made for fun on Christmas Eve. Map data: Natural Earth. Also available as a Windows desktop app.</span>
+  </div>
+</footer>
+
+<script src="vendor/d3-array.min.js"></script>
+<script src="vendor/d3-geo.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script src="app.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+{
+  "name": "north-pole-tracker",
+  "version": "1.1.0",
+  "description": "Live Santa sleigh tracker for Christmas Eve",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "route": "node scripts/genroute.js",
+    "dist:win": "electron-builder --win portable --x64 --publish never"
+  },
+  "keywords": [],
+  "author": "North Pole Tracker",
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^26.18.0",
+    "city-timezones": "^1",
+    "d3-geo": "^3",
+    "topojson-client": "^3",
+    "world-atlas": "^2"
+  },
+  "dependencies": {},
+  "productName": "North Pole Tracker",
+  "build": {
+    "appId": "com.northpole.tracker",
+    "productName": "North Pole Tracker",
+    "files": [
+      "main.js",
+      "app/**/*",
+      "build/icon.png"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        "portable"
+      ],
+      "signAndEditExecutable": true
+    },
+    "portable": {
+      "artifactName": "NorthPoleTracker-Portable-${version}.exe"
+    },
+    "directories": {
+      "output": "dist"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/baesrll/north-pole-tracker.git"
+  }
+}
