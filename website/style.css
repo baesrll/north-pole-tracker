@@ -26,7 +26,8 @@ a{color:var(--ice)}
 .badge.sim{color:var(--gold);border:1px solid var(--gold)}
 
 .scene{position:fixed;inset:0;z-index:-1;background:#0b2358 url(scene.jpg) 51% 100%/cover no-repeat}
-.hero{text-align:center;padding:clamp(28px,7vh,72px) 20px 0;min-height:calc(100vh - 110px);min-height:calc(100svh - 110px)}
+.hero{text-align:center;padding:clamp(18px,3vh,36px) 20px 0;min-height:calc(100vh - 110px);min-height:calc(100svh - 110px)}
+.hero .logo{display:block;margin:0 auto 10px;width:clamp(96px,15vh,132px);height:auto;filter:drop-shadow(0 6px 18px rgba(3,10,32,.6))}
 .hero h1{margin:0;font:700 clamp(38px,3.8vw,54px)/1.05 "Mountains of Christmas",cursive;color:#fff;text-shadow:0 3px 18px rgba(3,10,32,.7)}
 .hero p{margin:12px auto 0;max-width:600px;color:#eef3ff;font-size:18px;text-shadow:0 1px 10px #030a20,0 0 3px #030a20}
 .hero .heroCount{font-size:clamp(20px,2.6vw,28px);font-weight:600;color:var(--gold);font-variant-numeric:tabular-nums}
@@ -116,7 +117,7 @@ input[type=text]{width:100%;min-height:44px;padding:0 14px;border-radius:10px;bo
 
 .foot{background:var(--red);color:#fff;padding:26px 0}
 .foot .wrap{display:flex;gap:20px;justify-content:space-between;align-items:center;flex-wrap:wrap}
-.brandSm{font:700 26px/1 "Mountains of Christmas",cursive}
+.brandSm{display:flex;align-items:center;gap:10px;font:700 26px/1 "Mountains of Christmas",cursive}
 
 @media(max-width:960px){
   .tracker{grid-template-columns:minmax(0,1fr);grid-template-areas:"map" "time" "side"}
