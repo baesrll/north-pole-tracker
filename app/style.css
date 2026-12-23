@@ -75,3 +75,13 @@ footer{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:cen
 #scrub{width:100%;accent-color:var(--red)}
 .scrubTime{font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums;min-width:190px;text-align:right}
 @media (max-width:900px){main{grid-template-columns:1fr}aside{display:none}}
+
+/* North Pole Cam window and Santa Radio card */
+.camPip{position:absolute;left:14px;bottom:70px;width:330px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;z-index:3}
+.camPip.big{width:min(calc(100% - 28px),calc((100vh - 370px)*1.6))}
+.camPip.shut{width:auto}.camPip.shut #npCam,.camPip.shut #pipSize{display:none}
+.pipTop{display:flex;gap:6px;align-items:center;margin-bottom:8px}.camPip.shut .pipTop{margin:0}
+.pipTop b{margin-right:auto;padding-right:10px;font-size:14px}.pipTop button{padding:3px 10px;font-size:12px}
+.camTabs button{padding:7px 4px}.radioLog{height:150px}.radioLog li{font-size:14px;padding:6px 0}.radioNow{font-size:14px}
+.pretend{color:var(--dim);font-size:12px}
+@media(max-height:720px){.camPip{width:260px}}

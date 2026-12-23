@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>North Pole Tracker</title>
-<meta name="claude:search" content="A live Santa tracker website for Christmas Eve, with a spinning night-time globe that follows Santa's sleigh from city to city. Visitors watch a countdown to liftoff, see gifts delivered and distance flown, look up when Santa reaches their city, and replay the whole flight with a time slider. Set over an illustrated snowy village with northern lights, a full moon and falling snow, with a timeline of the night by time zone. Similar to a Christmas Eve sleigh radar or Santa flight map.">
+<meta name="claude:search" content="A live Santa tracker website for Christmas Eve, with a spinning night-time globe that follows Santa's sleigh from city to city. Visitors watch a countdown to liftoff, see gifts delivered and distance flown, look up when Santa reaches their city, listen to pretend sleigh radio chatter, watch an animated North Pole village cam, and replay the whole flight with a time slider. Set over an illustrated snowy village with northern lights, a full moon and falling snow, with a timeline of the night by time zone. Similar to a Christmas Eve sleigh radar or Santa flight map.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="extras.css">
 </head>
 <body>
 <div class="scene" aria-hidden="true"></div>
@@ -21,6 +22,7 @@
   </a>
   <div class="links">
     <a href="#tracker">Live map</a>
+    <a href="#live">Cam and radio</a>
     <a href="#night">The night</a>
     <a href="#faq">Questions</a>
   </div>
@@ -32,7 +34,7 @@
   <h1>Follow Santa’s sleigh, stop by stop</h1>
   <p id="heroLine">Santa leaves the North Pole on Christmas Eve and works west with the midnight, one time zone at a time.</p>
   <p id="heroCount" class="heroCount"></p>
-  <div class="cta"><a class="btn" href="#tracker">Open the live map</a><button id="heroPreview">Preview the flight</button><a class="btn alt" href="https://github.com/baesrll/north-pole-tracker/raw/main/downloads/NorthPoleTracker-Portable-1.1.0.exe">Download for Windows</a></div>
+  <div class="cta"><a class="btn" href="#tracker">Open the live map</a><button id="heroPreview">Preview the flight</button><a class="btn alt" href="https://github.com/baesrll/north-pole-tracker/raw/main/downloads/NorthPoleTracker-Portable-1.2.0.exe">Download for Windows</a></div>
 </header>
 
 <main>
@@ -108,6 +110,15 @@
   </div>
 </section>
 
+<section id="live" class="liveSec">
+  <h2 class="sectionTitle">Look in on the North Pole</h2>
+  <div class="liveGrid">
+    <div class="card"><h3>North Pole Cam</h3><div id="npCam"></div></div>
+    <div class="card radio"><h3>Santa Radio</h3><div id="npRadio"></div></div>
+  </div>
+  <p class="note">The cam and the radio are pretend, made for fun. They follow the tracker, so they change as the night goes on, in Preview too.</p>
+</section>
+
 <section class="figures">
   <div><b id="fStops">647</b><span>cities on the route</span></div>
   <div><b id="fCountries">221</b><span>countries and territories</span></div>
@@ -133,6 +144,7 @@
       <details><summary>How does he decide where to go next?</summary><p>He arrives in each time zone around local midnight, starting with the zones that reach midnight first (UTC+13) and ending with the last ones (UTC−11). Inside a zone he takes the shortest hops and keeps heading west.</p></details>
       <details><summary>My town isn’t on the list. Does Santa skip it?</summary><p>Never. The map shows the bigger cities he flies over. Search for the nearest big city to get a good idea of when he’ll be in your area.</p></details>
       <details><summary>Can I watch the whole flight before Christmas Eve?</summary><p>Yes. Press “Preview the flight” under the map, pick a speed, or drag the time slider to any moment of the night. Press “Live” to go back to real time.</p></details>
+      <details><summary>Are the cam and the radio real?</summary><p>They’re pretend. The North Pole Cam is a cartoon of Santa’s Village and the radio is a script we wrote, but both follow the tracker, so you’ll see the sleigh leave and hear about each stop.</p></details>
       <details><summary>What if I’m still awake when he arrives?</summary><p>Santa only visits sleeping houses, so look up your city’s arrival time and be in bed well before it.</p></details>
     </div>
   </div>
@@ -143,7 +155,7 @@
 <footer class="foot">
   <div class="wrap">
     <span class="brandSm"><img src="logo.svg" alt="" width="48" height="48">North Pole Tracker</span>
-    <span>Made for fun on Christmas Eve. Map data: Natural Earth. <a href="https://github.com/baesrll/north-pole-tracker/raw/main/downloads/NorthPoleTracker-Portable-1.1.0.exe">Download the Windows app</a> (80 MB).</span>
+    <span>Made for fun on Christmas Eve. Map data: Natural Earth. <a href="https://github.com/baesrll/north-pole-tracker/raw/main/downloads/NorthPoleTracker-Portable-1.2.0.exe">Download the Windows app</a> (80 MB).</span>
   </div>
 </footer>
 
@@ -151,6 +163,7 @@
 <script src="vendor/d3-geo.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
 <script src="app.js"></script>
+<script src="extras.js"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
