@@ -1,0 +1,20 @@
+/* North Pole Cam and Santa Radio, shared by the website and the Windows app */
+.camView{border-radius:14px;overflow:hidden;background:#0b2358;aspect-ratio:16/10}
+.camView canvas{display:block;width:100%;height:100%}
+.camTabs{display:flex;gap:6px;margin-top:10px}
+.camTabs button{flex:1;padding:0 6px}
+.radioTop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.radioTop label{margin:0;font-size:13px;color:var(--dim);letter-spacing:0;text-transform:none}
+.radioTop input{flex:1 1 80px;min-width:0;accent-color:var(--red);min-height:32px}
+.radioNow{display:flex;align-items:center;gap:10px;margin:10px 0 8px;font-weight:600;color:var(--gold)}
+.bars{display:flex;gap:3px;align-items:flex-end;height:18px}
+.bars i{width:4px;height:4px;border-radius:2px;background:currentColor}
+.talking .bars i{animation:bar .5s infinite alternate ease-in-out}
+.talking .bars i:nth-child(2){animation-delay:-.2s}.talking .bars i:nth-child(3){animation-delay:-.37s}.talking .bars i:nth-child(4){animation-delay:-.1s}
+@keyframes bar{to{height:18px}}
+.radioLog{list-style:none;margin:0;padding:0;overflow-y:auto;overscroll-behavior:contain}
+.radioLog li{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.4}
+.radioLog b{font-size:13px;color:#7fd4ff}.radioLog .santa b{color:#ff8d97}.radioLog .claus b{color:#ffb3d1}.radioLog .elf b{color:#7ff0b4}.radioLog .deer b{color:#f0bd86}
+.radioLog time{font-size:13px;color:var(--dim)}
+.radioLog p{grid-column:1/-1;margin:0}
+@media(prefers-reduced-motion:reduce){.talking .bars i{animation:none;height:12px}}

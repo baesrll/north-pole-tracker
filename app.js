@@ -15,7 +15,7 @@ async function load(url, label) {           // fetch JSON, reporting bytes recei
 let R, WORLD;
 try {
   R = await load('route.json', 'route');
-  WORLD = await load('world.json', 'world map');
+  WORLD = await load('world-lite.json', 'world map');
 } catch (e) { $('loader').textContent = 'The map could not load. Please refresh the page.'; return; }
 $('loader').remove();
 const esc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -159,6 +159,7 @@ function updateUI() {
   if (!scrubbing) $('scrub').value = Math.round(Math.min(1, Math.max(0, (t - S0) / (S1 - S0))) * 1000);
   $('scrubTime').textContent = fullFmt.format(t);
   current = s;
+  window.NPT = { ...s, t, T0, T1, mode };       // read by extras.js (cam and radio)
   const dd = Math.floor((T0 - t) / 86400000);
   $('heroCount').textContent = s.phase === 'pre' ? `Liftoff in ${dd ? dd + (dd === 1 ? ' day ' : ' days ') : ''}${dur((T0 - t) % 86400000)}`
     : s.phase === 'done' ? 'Every gift delivered. Merry Christmas!' : `${fmt(s.gifts)} gifts delivered so far`;
@@ -167,8 +168,11 @@ function updateUI() {
 
 // ---------- map ----------
 const canvas = $('map'), ctx = canvas.getContext('2d');
-const land = topojson.feature(WORLD, WORLD.objects.countries);
-const borders = topojson.mesh(WORLD, WORLD.objects.countries, (a, b) => a !== b);
+// simple outlines keep the globe smooth; the detailed ones are used when zoomed in
+const shapes = w => ({ land: topojson.feature(w, w.objects.countries), borders: topojson.mesh(w, w.objects.countries, (a, b) => a !== b) });
+const simple = shapes(WORLD);
+let detailed = null;
+fetch('world.json').then(r => r.json()).then(w => { detailed = shapes(w); }).catch(() => {});
 const graticule = d3.geoGraticule10();
 let view = 'globe', follow = true, zoom = 1, rot = [-20, -40, 0], highlight = null, current = null;
 let W = 0, H = 0, dpr = 1;
@@ -214,13 +218,17 @@ function drawSleigh(x, y, delivering) {
   if (delivering) { ctx.fillStyle = '#ffc94a'; ctx.font = '600 12px Outfit, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('delivering', 0, 26); }
   ctx.restore();
 }
+let mapSeen = true, lastMap = 0;
+new IntersectionObserver(es => { mapSeen = es[0].isIntersecting; }).observe(canvas);
 function draw() {
-  if (!current) return;
+  if (!current || !mapSeen || performance.now() - lastMap < 28) return;
+  lastMap = performance.now();
+  const { land, borders } = zoom > 2.2 && detailed || simple;
   const s = current, t = now();
   if (follow && !drag) {
     const target = [-s.pos[0], view === 'globe' ? -Math.max(-60, Math.min(70, s.pos[1])) : 0];
     let dl = target[0] - rot[0]; dl = ((dl + 540) % 360) - 180;
-    rot[0] += dl * 0.06; rot[1] += (target[1] - rot[1]) * 0.06;
+    rot[0] += dl * 0.11; rot[1] += (target[1] - rot[1]) * 0.11;
   }
   if (view === 'flat') rot[1] = 0;
   const base = view === 'globe' ? Math.min(W, H) * 0.46 : W / 6.2;
