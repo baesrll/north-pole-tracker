@@ -1,443 +1,281 @@
 (async () => {
 'use strict';
 const $ = id => document.getElementById(id);
-async function load(url, label) {           // fetch JSON, reporting bytes received
-  const res = await fetch(url);
-  const rd = res.body.getReader(), parts = [];
-  let got = 0;
-  for (;;) {
-    const { done, value } = await rd.read(); if (done) break;
-    parts.push(value); got += value.length;
-    $('loader').textContent = `Loading ${label}… ${(got / 1024).toFixed(0)} KB`;
+if (location.protocol === 'app:') document.documentElement.classList.add('inApp');
+else document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Outfit:wght@400;500;600;700&display=swap">');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const MIN = 60000, HOUR = 3600000, DAY = 86400000, put = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent = v; };
+
+// ---------- which New Year ----------
+// During January 1 to 7 the page still shows the New Year that just started.
+const NY = (d => d.getMonth() === 0 && d.getDate() <= 7 ? d.getFullYear() : d.getFullYear() + 1)(new Date());
+const MID = Date.UTC(NY, 0, 1);                  // midnight in UTC
+const at = o => MID - o * MIN;                   // moment a zone with offset o (minutes) gets there
+const HOME = +new Date(NY, 0, 1);                // midnight on this device
+const T0 = at(840), T1 = at(-720), S0 = T0 - HOUR, S1 = T1 + HOUR;
+
+// ---------- text ----------
+const timeFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+const fullFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const two = n => String(n).padStart(2, '0');
+function dur(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return d ? `${d}d ${h}h ${m}m` : h ? `${h}h ${m}m` : m ? `${m}m ${two(s % 60)}s` : `${s}s`;
+}
+const utc = o => 'UTC' + (o < 0 ? '−' : '+') + Math.floor(Math.abs(o) / 60) + (o % 60 ? ':' + two(Math.abs(o) % 60) : '');
+const names = (l, n) => l.slice(0, n).map(p => p.n).join(', ');
+
+// ---------- fireworks behind the page ----------
+const sky = $('sky'), sx = sky.getContext('2d'), COL = ['255,207,92', '223,233,251', '255,236,180', '159,205,255'];
+let bursts = [], lastSky = 0, nextShow = 0, party = 0;
+function skySize() { sky.width = innerWidth; sky.height = innerHeight; if (calm) stillSky(); }
+function burst(x, y, size) {
+  const n = 34, c = COL[Math.random() * COL.length | 0];
+  bursts.push({ x, y, size, c, age: 0, rays: Array.from({ length: n }, (_, k) => [k / n * 6.283 + Math.random() * .12, .72 + Math.random() * .28]) });
+}
+function drawBurst(b) {
+  const p = b.age / 2.4, r = b.size * (1 - (1 - p) ** 3), fade = 1 - p * p;
+  sx.lineWidth = 2; sx.lineCap = 'round'; sx.strokeStyle = `rgba(${b.c},${fade * .8})`; sx.fillStyle = `rgba(255,255,255,${fade})`;
+  sx.beginPath();
+  for (const [a, l] of b.rays) { const g = p * p * b.size * .22, c = Math.cos(a) * l, s = Math.sin(a) * l; sx.moveTo(b.x + c * r * (.45 + p * .4), b.y + s * r * (.45 + p * .4) + g * .6); sx.lineTo(b.x + c * r, b.y + s * r + g); }
+  sx.stroke();
+  for (const [a, l] of b.rays) { sx.beginPath(); sx.arc(b.x + Math.cos(a) * l * r, b.y + Math.sin(a) * l * r + p * p * b.size * .22, 1.8, 0, 7); sx.fill(); }
+}
+function randomBurst(big) {
+  const W = innerWidth, side = Math.random() < .5 ? .04 + Math.random() * .24 : .72 + Math.random() * .24;   // keep clear of the countdown
+  burst(W * side, innerHeight * (.14 + Math.random() * .36), Math.min(W, 900) * (big ? .14 : .09) * (.8 + Math.random() * .5));
+}
+function stillSky() {                            // reduced motion: a few still fireworks
+  sx.clearRect(0, 0, sky.width, sky.height); bursts = [];
+  for (const [x, y, s] of [[.08, .3, .1], [.92, .42, .11], [.77, .55, .06]]) { burst(innerWidth * x, innerHeight * y, Math.min(innerWidth, 900) * s); bursts.at(-1).age = 1.1; drawBurst(bursts.at(-1)); }
+}
+function skyFrame(ts) {
+  const dt = Math.min(.1, (ts - lastSky) / 1000); if (ts - lastSky < 28) return; lastSky = ts;
+  if (ts > nextShow) { randomBurst(ts < party); nextShow = ts + (ts < party ? 380 : 1500 + Math.random() * 1500); }
+  sx.clearRect(0, 0, sky.width, sky.height);
+  bursts = bursts.filter(b => (b.age += dt) < 2.4); bursts.forEach(drawBurst);
+}
+addEventListener('resize', skySize); skySize();
+
+// ---------- the big countdown: always real time, on this device's clock ----------
+const zoneName = (Intl.DateTimeFormat().resolvedOptions().timeZone || 'your time zone').split('/').pop().replace(/_/g, ' ');
+let cheered = Date.now() >= HOME;
+function hero() {
+  const left = HOME - Date.now(), s = Math.max(0, Math.ceil(left / 1000)), over = left <= 0;
+  $('clock').hidden = over; $('happy').hidden = !over;
+  if (over) {
+    put('happy', `Happy New Year ${NY}!`); put('heroLine', Date.now() < T1 ? 'It’s here on your clock. See who is still waiting on the map.' : 'The whole world is in the New Year.');
+    if (!cheered) { cheered = true; party = performance.now() + 60000; }
+    return;
   }
+  const d = Math.floor(s / 86400);
+  put('hD', String(d)); put('hDl', d === 1 ? 'day' : 'days'); put('hH', two(Math.floor(s % 86400 / 3600))); put('hM', two(Math.floor(s % 3600 / 60))); put('hS', two(s % 60));
+  put('heroLine', `until ${NY} on your clock (${zoneName} time)`);
+}
+hero();
+
+// ---------- webcam cards ----------
+function tzOffset(tz) {                          // minutes from UTC at the New Year
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(MID).map(x => [x.type, +x.value]));
+  return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - MID) / MIN);
+}
+const cams = window.CAMS.map(c => ({ ...c, t: at(tzOffset(c.tz)), f: new Intl.DateTimeFormat(undefined, { timeZone: c.tz, hour: 'numeric', minute: '2-digit' }) }));
+$('camGrid').innerHTML = cams.map((c, i) => `<article class="cam"><h3>${esc(c.city)}</h3><p>${esc(c.view)}</p><p class="t" id="ct${i}"></p><p class="m" id="cm${i}"></p><a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener">Open on ${esc(c.by)}</a></article>`).join('');
+function camTimes() {
+  const n = Date.now();
+  cams.forEach((c, i) => { put('ct' + i, c.f.format(n)); put('cm' + i, n < c.t ? 'Midnight in ' + dur(c.t - n) : `In ${NY} already`); });
+}
+camTimes();
+
+// ---------- load map data ----------
+async function load(url, label) {
+  const res = await fetch(url); if (!res.ok) throw new Error(url);
+  const rd = res.body.getReader(), parts = []; let got = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; $('loader').textContent = `Loading ${label}… ${(got / 1024).toFixed(0)} KB`; }
   return JSON.parse(await new Blob(parts).text());
 }
-let R, WORLD;
-try {
-  R = await load('route.json', 'route');
-  WORLD = await load('world-lite.json', 'world map');
-} catch (e) { $('loader').textContent = 'The map could not load. Please refresh the page.'; return; }
-$('loader').remove();
-const esc = x => String(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const EARTH_KM = 6371;
-const DWELL = 0.3;               // fraction of each leg Santa spends delivering at the stop
-const TOTAL_GIFTS = 2.4e9;
-const fmt = n => Math.round(n).toLocaleString();
-const T0 = R[0].t, T1 = R[R.length - 1].t;
+let DATA, WORLD;
+const early = setInterval(() => { hero(); camTimes(); }, 250), earlySky = ts => { if (!DATA || !WORLD) { skyFrame(ts); requestAnimationFrame(earlySky); } };
+if (!calm) requestAnimationFrame(earlySky);
+try { DATA = await load('places.json', 'cities'); WORLD = await load('world-lite.json', 'world map'); }
+catch { $('loader').textContent = 'The map could not load. Please refresh the page.'; return; }
+clearInterval(early); $('loader').remove();
 
-// ---------- precompute cumulative stats ----------
-const popSum = R.reduce((s, r) => s + r.p, 0);
-const cumG = [], cumD = [], legD = [];
-let g = 0, d = 0;
-R.forEach((r, i) => {
-  if (i > 0) { legD[i - 1] = d3.geoDistance([R[i - 1].lng, R[i - 1].lat], [r.lng, r.lat]) * EARTH_KM; d += legD[i - 1]; }
-  g += r.p / popSum * TOTAL_GIFTS;
-  cumG.push(g); cumD.push(d);
-});
-legD.push(0);
-R.forEach(r => r.key = (r.n + ' ' + r.r + ' ' + r.c).toLowerCase());
+const P = DATA.places;
+P.forEach(p => { p.t = at(p.o); p.key = `${p.n} ${p.r} ${p.c}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); });
+const zones = [];
+for (const p of P) { let z = zones.at(-1); if (!z || z.o !== p.o) zones.push(z = { o: p.o, t: p.t, list: [] }); z.list.push(p); }
+const landFirst = new Map(); P.forEach(p => landFirst.has(p.c) || landFirst.set(p.c, p.t));
 
-// ---------- time / mode ----------
-let mode = 'live', simTime = T0 - 30 * 60000, playing = true, lastTick = performance.now();
+// ---------- time ----------
+let mode = 'live', simTime = S0, playing = true, scrubbing = false, lastTick = performance.now();
 const now = () => mode === 'live' ? Date.now() : simTime;
 
-function legIndex(t) {           // largest i with R[i].t <= t
-  let lo = 0, hi = R.length - 1;
-  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (R[m].t <= t) lo = m; else hi = m - 1; }
-  return lo;
-}
+$('zones').innerHTML = zones.map((z, i) => `<div class="zone" id="z${i}"><span class="o">${utc(z.o)}</span><span>${esc(timeFmt.format(z.t))}</span><span class="p">${esc(names(z.list, 3))}</span><span class="s" id="zs${i}"></span></div>`).join('');
 
-function state(t) {
-  if (t < T0) return { phase: 'pre', pos: [0, 90], i: 0, gifts: 0, dist: 0, speed: 0, next: R[1], nextT: R[1].t, prog: 0 };
-  if (t >= T1) return { phase: 'done', pos: [0, 90], i: R.length - 1, gifts: cumG.at(-1), dist: cumD.at(-1), speed: 0, prog: 1 };
-  const i = legIndex(t), a = R[i], b = R[i + 1];
-  const f = (t - a.t) / (b.t - a.t);
-  const gifts = cumG[i] + (cumG[i + 1] - cumG[i]) * f;
-  const pa = [a.lng, a.lat], pb = [b.lng, b.lat];
-  const prog = (t - T0) / (T1 - T0);
-  if (f < DWELL && !a.home) {
-    return { phase: 'deliver', pos: pa, i, gifts, dist: cumD[i], speed: 0, cur: a, next: b, nextT: b.t, prog };
-  }
-  const ff = a.home ? f : (f - DWELL) / (1 - DWELL);
-  const flyMs = (b.t - a.t) * (a.home ? 1 : 1 - DWELL);
-  return {
-    phase: 'fly', pos: d3.geoInterpolate(pa, pb)(ff), i, gifts, dist: cumD[i] + legD[i] * ff,
-    speed: legD[i] / (flyMs / 3600000), cur: a, next: b, nextT: b.t, prog,
-  };
-}
-
-// ---------- formatting ----------
-const localFmt = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
-const clockFmt = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-const utcFmt = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'UTC', hourCycle: 'h23' });
-const dayFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-const fullFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' });
-function dur(ms) {
-  ms = Math.max(0, ms); const s = Math.floor(ms / 1000);
-  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
-  return h ? `${h}h ${m}m` : m ? `${m}m ${ss}s` : `${ss}s`;
-}
-const place = r => esc(r.home ? 'North Pole' : `${r.n}, ${r.c}`);
-
-// ---------- pre-flight messages ----------
-const PRE = [
-  'Elves are wrapping the last of the gifts in the workshop.',
-  'The reindeer are running pre-flight checks on the runway.',
-  'Mrs. Claus is double-checking the Nice List.',
-  'Sleigh navigation system: calibrated. Weather radar: online.',
-  'Rudolph’s nose has been tested at full brightness.',
-  'Loading the sleigh — one very, very large sack.',
-  'Elves are mapping the fastest route across 647 cities.',
-  'Santa is warming up with a mug of hot cocoa.',
-];
-
-// ---------- UI update (4x per second) ----------
-let lastLogI = -1;
+let lastDone = null;
 function updateUI() {
-  const t = now(), s = state(t);
-
-  // countdown
-  let target, label;
-  if (s.phase === 'pre') { target = T0; label = `until liftoff · ${fullFmt.format(T0)} your time`; }
-  else if (s.phase === 'done') {
-    const nx = new Date(T0); nx.setUTCFullYear(new Date(t).getUTCFullYear() + (t > T0 ? 1 : 0));
-    target = +nx; label = 'until next Christmas Eve liftoff';
-  } else { target = T1; label = 'until Santa returns to the North Pole'; }
-  const left = Math.max(0, target - t), sec = Math.floor(left / 1000);
-  $('cdD').textContent = Math.floor(sec / 86400);
-  $('cdH').textContent = Math.floor(sec % 86400 / 3600);
-  $('cdM').textContent = Math.floor(sec % 3600 / 60);
-  $('cdS').textContent = sec % 60;
-  $('cdLabel').textContent = label;
-
-  // status
-  let status, banner;
-  if (s.phase === 'pre') {
-    status = PRE[Math.floor(t / 8000) % PRE.length];
-    banner = `Santa is preparing at the <b>North Pole</b> · liftoff in <b>${dur(T0 - t)}</b>`;
-    $('curLoc').textContent = 'North Pole'; $('curSub').textContent = 'Santa’s Village · Pre-flight';
-    $('nextLoc').textContent = R[1].n + ', ' + R[1].c; $('nextEta').textContent = 'First stop · ' + localFmt.format(R[1].t);
-  } else if (s.phase === 'done') {
-    status = 'Mission complete! Santa is back home, feet up by the fire. Merry Christmas!';
-    banner = 'Every gift delivered — <b>Merry Christmas!</b>';
-    $('curLoc').textContent = 'North Pole'; $('curSub').textContent = 'Resting after the big night';
-    $('nextLoc').textContent = '—'; $('nextEta').textContent = 'See you next year!';
-  } else if (s.phase === 'deliver') {
-    status = `Delivering gifts in ${s.cur.n}. Shh… everyone should be asleep!`;
-    banner = `Santa is delivering in <b>${place(s.cur)}</b>`;
-    $('curLoc').textContent = s.cur.n; $('curSub').textContent = [s.cur.r, s.cur.c].filter(Boolean).join(', ');
-    $('nextLoc').textContent = s.next.home ? 'North Pole' : s.next.n + ', ' + s.next.c; $('nextEta').textContent = 'Arriving in ' + dur(s.nextT - t);
-  } else {
-    status = s.cur.home ? 'Liftoff! The sleigh has left the North Pole.' : (s.next.home ? 'All done! Heading home to the North Pole.' : `Flying through the night sky toward ${s.next.n}.`);
-    banner = `En route to <b>${place(s.next)}</b> · ETA <b>${dur(s.nextT - t)}</b>`;
-    $('curLoc').textContent = 'In flight'; $('curSub').textContent = `${Math.abs(s.pos[1]).toFixed(2)}°${s.pos[1] >= 0 ? 'N' : 'S'}, ${Math.abs(s.pos[0]).toFixed(2)}°${s.pos[0] >= 0 ? 'E' : 'W'} · departed ${s.cur.home ? 'North Pole' : s.cur.n}`;
-    $('nextLoc').textContent = s.next.home ? 'North Pole' : s.next.n + ', ' + s.next.c; $('nextEta').textContent = 'Arriving in ' + dur(s.nextT - t);
+  const t = now(), done = zones.filter(z => z.t <= t).length, nx = zones[done], la = zones[done - 1];
+  if (nx) {
+    put('nextHead', 'Next midnight'); put('nextName', nx.list[0].n);
+    put('nextMore', (nx.list.length > 1 ? `with ${names(nx.list.slice(1), 3)}. ` : nx.list[0].c + '. ') + timeFmt.format(nx.t) + ' on your clock'); put('nextIn', 'in ' + dur(nx.t - t));
+  } else { put('nextHead', 'All done'); put('nextName', `Happy New Year ${NY}!`); put('nextMore', 'Every time zone has reached midnight.'); put('nextIn', ''); }
+  if (la) { put('lastName', names(la.list, 2)); put('lastMore', `${utc(la.o)}, ${dur(t - la.t)} ago`); }
+  else { put('lastName', 'Nobody yet'); put('lastMore', `The first is Kiritimati, ${fullFmt.format(T0)} on your clock`); }
+  put('stZones', `${done} of ${zones.length}`);
+  put('stLands', `${[...landFirst.values()].filter(x => x <= t).length} of ${landFirst.size}`);
+  zones.forEach((z, i) => put('zs' + i, z.t <= t ? `In ${NY}` : 'in ' + dur(z.t - t)));
+  if (done !== lastDone) {
+    zones.forEach((z, i) => { $('z' + i).className = 'zone' + (i < done ? ' done' : i === done ? ' now' : ''); });
+    if (lastDone !== null && done === lastDone + 1) { if (!calm) { party = Math.max(party, performance.now() + 5000); mapBurst(la); } }
+    lastDone = done; paint = null;
   }
-  $('statusText').textContent = status;
-  $('banner').innerHTML = banner;
-
-  // stats
-  const stops = s.phase === 'pre' ? 0 : s.phase === 'done' ? R.length - 2 : Math.max(0, s.i);
-  $('stGifts').textContent = fmt(s.gifts);
-  $('stCookies').textContent = fmt(s.gifts / 620);
-  $('stDist').textContent = fmt(s.dist) + ' km';
-  $('stSpeed').textContent = s.phase === 'deliver' ? 'Delivering' : fmt(s.speed) + ' km/h';
-  $('stStops').textContent = fmt(stops) + ' / ' + (R.length - 2);
-  $('stEnergy').textContent = Math.round(s.phase === 'pre' ? 100 : 100 - 35 * s.prog + 4 * Math.sin(t / 60000)) + '%';
-
-  // recent stops log
-  const lastVisited = s.phase === 'pre' ? 0 : s.phase === 'done' ? R.length - 2 : s.i;
-  if (lastVisited !== lastLogI) {
-    lastLogI = lastVisited;
-    const items = [];
-    for (let k = lastVisited; k > 0 && items.length < 10; k--) items.push(`<li>${esc(R[k].n + ', ' + R[k].c)}<span>${localFmt.format(R[k].t)}</span></li>`);
-    $('log').innerHTML = items.join('') || '<li>Waiting for liftoff…<span></span></li>';
-  }
-
-  // scrubber
-  const S0 = T0 - 2 * 3600000, S1 = T1 + 3600000;
   if (!scrubbing) $('scrub').value = Math.round(Math.min(1, Math.max(0, (t - S0) / (S1 - S0))) * 1000);
-  $('scrubTime').textContent = fullFmt.format(t);
-  current = s;
-  window.NPT = { ...s, t, T0, T1, mode };       // read by extras.js (cam and radio)
-  const dd = Math.floor((T0 - t) / 86400000);
-  $('heroCount').textContent = s.phase === 'pre' ? `Liftoff in ${dd ? dd + (dd === 1 ? ' day ' : ' days ') : ''}${dur((T0 - t) % 86400000)}`
-    : s.phase === 'done' ? 'Every gift delivered. Merry Christmas!' : `${fmt(s.gifts)} gifts delivered so far`;
-  markZones(s);
+  put('scrubTime', fullFmt.format(t));
+  hero(); camTimes();
 }
 
 // ---------- map ----------
 const canvas = $('map'), ctx = canvas.getContext('2d');
-// simple outlines keep the globe smooth; the detailed ones are used when zoomed in
-const shapes = w => ({ land: topojson.feature(w, w.objects.countries), borders: topojson.mesh(w, w.objects.countries, (a, b) => a !== b) });
-const simple = shapes(WORLD);
-let detailed = null;
+const mix = (a, b, f) => a.map((v, i) => Math.round(v + (b[i] - v) * f));
+const WAIT = [35, 76, 138], IN = [226, 169, 47], NEXT = [92, 168, 222];
+const shapes = w => ({ list: topojson.feature(w, w.objects.countries).features, borders: topojson.mesh(w, w.objects.countries, (a, b) => a !== b) });
+const simple = shapes(WORLD); let detailed = null, paint = null;
 fetch('world.json').then(r => r.json()).then(w => { detailed = shapes(w); }).catch(() => {});
-const graticule = d3.geoGraticule10();
-let view = 'globe', follow = true, zoom = 1, rot = [-20, -40, 0], highlight = null, current = null;
-let W = 0, H = 0, dpr = 1;
-let proj = d3.geoOrthographic().clipAngle(90);
-const path = d3.geoPath(proj, ctx);
-
-function resize() {
-  dpr = window.devicePixelRatio || 1;
-  W = canvas.clientWidth; H = canvas.clientHeight;
-  canvas.width = W * dpr; canvas.height = H * dpr;
+function colours(t) {                            // country id -> colour, by share of its city population
+  const nx = zones.find(z => z.t > t), out = {};
+  for (const id in DATA.countries) {
+    let f = 0, n = 0; for (const [o, share] of DATA.countries[id]) { if (at(o) <= t) f += share; else if (nx && o === nx.o) n += share; }
+    out[id] = `rgb(${mix(mix(WAIT, NEXT, n > .02 ? .35 + n * .65 : 0), IN, Math.min(1, f))})`;
+  }
+  return out;
 }
-window.addEventListener('resize', resize);
-
+let view = 'globe', follow = true, zoom = 1, rot = [170, -12, 0], pick = null, drag = null, sparks = [];
+let W = 0, H = 0, dpr = 1, proj = d3.geoOrthographic().clipAngle(90);
+const path = d3.geoPath(proj, ctx), graticule = d3.geoGraticule10();
+function resize() { dpr = Math.min(2, devicePixelRatio || 1); W = canvas.clientWidth; H = canvas.clientHeight; canvas.width = W * dpr; canvas.height = H * dpr; lastMap = 0; }
 function setView(v) {
-  view = v;
-  proj = v === 'globe' ? d3.geoOrthographic().clipAngle(90) : d3.geoNaturalEarth1();
-  path.projection(proj);
-  $('btnGlobe').classList.toggle('on', v === 'globe');
-  $('btnFlat').classList.toggle('on', v === 'flat');
+  view = v; proj = v === 'globe' ? d3.geoOrthographic().clipAngle(90) : d3.geoNaturalEarth1(); path.projection(proj);
+  $('btnGlobe').classList.toggle('on', v === 'globe'); $('btnFlat').classList.toggle('on', v === 'flat');
+  if (v === 'flat') rot = [0, 0, 0];
 }
-
-function sunPosition(t) {         // approximate subsolar point
-  const d = new Date(t);
-  const start = Date.UTC(d.getUTCFullYear(), 0, 0);
-  const day = (t - start) / 86400000;
-  const decl = -23.44 * Math.cos(2 * Math.PI / 365 * (day + 10));
-  const hrs = d.getUTCHours() + d.getUTCMinutes() / 60 + d.getUTCSeconds() / 3600;
-  return [(12 - hrs) * 15, decl];
+const visible = p => view !== 'globe' || d3.geoDistance(p, [-rot[0], -rot[1]]) < Math.PI / 2 - .02;
+const wrapLng = x => ((x + 540) % 360 + 360) % 360 - 180;
+const front = t => (MID - t) / MIN / 4;          // longitude where it is nominally midnight (may pass 180)
+function sun(t) {
+  const d = new Date(t), day = (t - Date.UTC(d.getUTCFullYear(), 0, 0)) / DAY;
+  return [(12 - (t % DAY) / HOUR) * 15, -23.44 * Math.cos(2 * Math.PI / 365 * (day + 10))];
 }
-
-function visible(p) {
-  if (view !== 'globe') return true;
-  return d3.geoDistance(p, [-rot[0], -rot[1]]) < Math.PI / 2 - 0.02;
-}
-
-function drawSleigh(x, y, delivering) {
-  ctx.save(); ctx.translate(x, y);
-  ctx.fillStyle = '#e8283c'; ctx.strokeStyle = '#ffc94a'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(0, 0, 11, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.beginPath();                 // white star
-  for (let k = 0; k < 10; k++) { const r = k % 2 ? 2.6 : 6.5, a = -Math.PI / 2 + k * Math.PI / 5; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
-  ctx.closePath(); ctx.fill();
-  if (delivering) { ctx.fillStyle = '#ffc94a'; ctx.font = '600 12px Outfit, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('delivering', 0, 26); }
-  ctx.restore();
-}
+function mapBurst(z) { z.list.slice(0, 14).forEach((p, i) => sparks.push({ p, start: performance.now() + i * 90 })); }
 let mapSeen = true, lastMap = 0;
-new IntersectionObserver(es => { mapSeen = es[0].isIntersecting; }).observe(canvas);
+new IntersectionObserver(es => { mapSeen = es.at(-1).isIntersecting; }).observe(canvas);
 function draw() {
-  if (!current || !mapSeen || performance.now() - lastMap < 28) return;
-  lastMap = performance.now();
-  const { land, borders } = zoom > 2.2 && detailed || simple;
-  const s = current, t = now();
-  if (follow && !drag) {
-    const target = [-s.pos[0], view === 'globe' ? -Math.max(-60, Math.min(70, s.pos[1])) : 0];
-    let dl = target[0] - rot[0]; dl = ((dl + 540) % 360) - 180;
-    rot[0] += dl * 0.11; rot[1] += (target[1] - rot[1]) * 0.11;
+  const clock = performance.now();
+  if (!mapSeen || !W || clock - lastMap < 28) return; lastMap = clock;
+  const t = now(), g = zoom > 2.2 && detailed || simple; paint ||= colours(t);
+  const f = Math.max(-180, Math.min(210, front(t)));
+  if (follow && !drag && view === 'globe') {
+    const k = calm ? 1 : .08; rot[0] += wrapLng(-f + 18 - rot[0]) * k; rot[1] += (-12 - rot[1]) * k;
   }
-  if (view === 'flat') rot[1] = 0;
-  const base = view === 'globe' ? Math.min(W, H) * 0.46 : W / 6.2;
-  proj.rotate(rot).scale(base * zoom).translate([W / 2, H / 2]);
-
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, W, H);
-
-  // ocean + atmosphere glow
+  const base = view === 'globe' ? Math.min(W, H - 60) * .45 : Math.min(W / 5.6, H / 3);
+  proj.rotate(rot).scale(base * zoom).translate([W / 2, H / 2 + 14]);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
   if (view === 'globe') {
-    const r = base * zoom;
-    const glow = ctx.createRadialGradient(W / 2, H / 2, r * 0.9, W / 2, H / 2, r * 1.15);
-    glow.addColorStop(0, 'rgba(90,160,255,.35)'); glow.addColorStop(1, 'rgba(90,160,255,0)');
-    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(W / 2, H / 2, r * 1.15, 0, 7); ctx.fill();
+    const r = base * zoom, y = H / 2 + 14, gl = ctx.createRadialGradient(W / 2, y, r * .95, W / 2, y, r * 1.14);
+    gl.addColorStop(0, 'rgba(110,170,255,.4)'); gl.addColorStop(1, 'rgba(110,170,255,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(W / 2, y, r * 1.14, 0, 7); ctx.fill();
   }
-  const ocean = ctx.createRadialGradient(W / 2 - 80, H / 2 - 80, 10, W / 2, H / 2, Math.max(W, H) / 1.4);
-  ocean.addColorStop(0, '#13336e'); ocean.addColorStop(1, '#081a3d');
-  ctx.beginPath(); path({ type: 'Sphere' }); ctx.fillStyle = ocean; ctx.fill();
-  ctx.beginPath(); path(graticule); ctx.strokeStyle = 'rgba(127,212,255,.08)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.beginPath(); path({ type: 'Sphere' }); ctx.fillStyle = '#0a1d4a'; ctx.fill();
+  ctx.beginPath(); path(graticule); ctx.strokeStyle = 'rgba(160,200,255,.09)'; ctx.lineWidth = 1; ctx.stroke();
+  const groups = {}; for (const c of g.list) (groups[paint[c.id] || `rgb(${WAIT})`] ||= []).push(c);
+  for (const col in groups) { ctx.beginPath(); groups[col].forEach(c => path(c)); ctx.fillStyle = col; ctx.fill(); }
+  ctx.beginPath(); path(g.borders); ctx.strokeStyle = 'rgba(8,20,54,.7)'; ctx.lineWidth = .7; ctx.stroke();
+  const s = sun(t); ctx.beginPath(); path(d3.geoCircle().center([s[0] + 180, -s[1]]).radius(90)()); ctx.fillStyle = 'rgba(2,6,24,.3)'; ctx.fill();
+  ctx.beginPath(); path({ type: 'Sphere' }); ctx.strokeStyle = 'rgba(190,215,255,.5)'; ctx.lineWidth = 1.2; ctx.stroke();
 
-  ctx.beginPath(); path(land); ctx.fillStyle = '#1f4475'; ctx.fill();
-  ctx.beginPath(); path(borders); ctx.strokeStyle = 'rgba(160,200,255,.28)'; ctx.lineWidth = 0.6; ctx.stroke();
-
-  // night side
-  const sun = sunPosition(t);
-  const night = d3.geoCircle().center([sun[0] + 180, -sun[1]]).radius(90)();
-  ctx.beginPath(); path(night); ctx.fillStyle = 'rgba(2,6,20,.42)'; ctx.fill();
-
-  ctx.beginPath(); path({ type: 'Sphere' }); ctx.strokeStyle = 'rgba(127,212,255,.35)'; ctx.lineWidth = 1.2; ctx.stroke();
-
-  // stops
-  const visitedUpTo = s.phase === 'pre' ? 0 : s.phase === 'done' ? R.length - 1 : s.i;
-  for (let k = 1; k < R.length - 1; k++) {
-    const p = [R[k].lng, R[k].lat];
-    if (!visible(p)) continue;
-    const xy = proj(p); if (!xy) continue;
-    const done = k <= visitedUpTo;
-    ctx.fillStyle = done ? 'rgba(255,201,74,.95)' : 'rgba(200,225,255,.35)';
-    ctx.beginPath(); ctx.arc(xy[0], xy[1], done ? 2.2 : 1.4, 0, 7); ctx.fill();
+  // places
+  const nx = zones.find(z => z.t > t);
+  for (const p of P) {
+    const ll = [p.lng, p.lat]; if (!visible(ll)) continue; const xy = proj(ll); if (!xy) continue;
+    const inNew = p.t <= t, next = nx && p.o === nx.o;
+    ctx.fillStyle = inNew ? '#fff0c4' : next ? '#c9efff' : 'rgba(205,222,250,.5)';
+    ctx.beginPath(); ctx.arc(xy[0], xy[1], (inNew ? 1.9 : next ? 2.6 : 1.3) * Math.min(1.6, Math.sqrt(zoom)), 0, 7); ctx.fill();
   }
-
-  // trail
-  if (s.phase !== 'pre') {
-    const coords = [];
-    const from = Math.max(0, visitedUpTo - 120);
-    for (let k = from; k <= Math.min(visitedUpTo, R.length - 1); k++) coords.push([R[k].lng, R[k].lat]);
-    if (s.phase === 'fly') coords.push(s.pos);
-    ctx.beginPath(); path({ type: 'LineString', coordinates: coords });
-    ctx.strokeStyle = 'rgba(255,201,74,.75)'; ctx.lineWidth = 1.8; ctx.stroke();
+  // the midnight line
+  if (t >= T0 && t <= T1) {
+    ctx.beginPath(); path({ type: 'LineString', coordinates: d3.range(-80, 81, 5).map(y => [wrapLng(f), y]) });
+    ctx.strokeStyle = 'rgba(255,240,196,.95)'; ctx.lineWidth = 2; ctx.setLineDash([7, 6]); ctx.stroke(); ctx.setLineDash([]);
   }
-  // next leg
-  if (s.next && s.phase !== 'done') {
-    ctx.setLineDash([5, 5]);
-    ctx.beginPath(); path({ type: 'LineString', coordinates: [s.pos, [s.next.lng, s.next.lat]] });
-    ctx.strokeStyle = 'rgba(255,59,78,.9)'; ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.setLineDash([]);
+  // fireworks where midnight just struck
+  sparks = sparks.filter(k => clock - k.start < 1900);
+  for (const k of sparks) {
+    const q = (clock - k.start) / 1900, ll = [k.p.lng, k.p.lat]; if (q < 0 || !visible(ll)) continue; const xy = proj(ll);
+    ctx.strokeStyle = `rgba(255,226,140,${1 - q})`; ctx.lineWidth = 2; ctx.beginPath();
+    for (let a = 0; a < 6.28; a += .5236) { const r = 30 * (1 - (1 - q) ** 3); ctx.moveTo(xy[0] + Math.cos(a) * r * .55, xy[1] + Math.sin(a) * r * .55); ctx.lineTo(xy[0] + Math.cos(a) * r, xy[1] + Math.sin(a) * r); }
+    ctx.stroke();
   }
-
-  // highlighted search result
-  if (highlight && visible([highlight.lng, highlight.lat])) {
-    const xy = proj([highlight.lng, highlight.lat]);
-    ctx.strokeStyle = '#7fd4ff'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(xy[0], xy[1], 9 + 3 * Math.sin(t / 200), 0, 7); ctx.stroke();
-    ctx.fillStyle = '#e8f0ff'; ctx.font = '600 13px Segoe UI, sans-serif';
-    ctx.fillText(highlight.n, xy[0] + 14, xy[1] + 4);
-  }
-
-  // Santa
-  if (visible(s.pos)) {
-    const xy = proj(s.pos);
-    if (xy) {
-      const pulse = (performance.now() / 1400) % 1;
-      ctx.strokeStyle = `rgba(255,59,78,${1 - pulse})`; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(xy[0], xy[1], 10 + pulse * 34, 0, 7); ctx.stroke();
-      const halo = ctx.createRadialGradient(xy[0], xy[1], 0, xy[0], xy[1], 26);
-      halo.addColorStop(0, 'rgba(255,220,120,.85)'); halo.addColorStop(1, 'rgba(255,220,120,0)');
-      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(xy[0], xy[1], 26, 0, 7); ctx.fill();
-      drawSleigh(xy[0], xy[1], s.phase === 'deliver');
-    }
-  }
+  // labels: the next place, and a search result
+  const label = (p, col) => {
+    const ll = [p.lng, p.lat]; if (!visible(ll)) return; const xy = proj(ll);
+    ctx.font = '600 14px Outfit, OutfitLocal, sans-serif'; const w = ctx.measureText(p.n).width, left = xy[0] + w + 26 > W;
+    ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(xy[0], xy[1], 8, 0, 7); ctx.stroke();
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(4,10,30,.85)'; ctx.fillStyle = '#fff'; const x = left ? xy[0] - w - 14 : xy[0] + 14;
+    ctx.strokeText(p.n, x, xy[1] + 5); ctx.fillText(p.n, x, xy[1] + 5);
+  };
+  if (nx && nx.list[0] !== pick) label(nx.list[0], '#7fd4ff');
+  if (pick) label(pick, '#ffcf5c');
 }
-
-// interaction
-let drag = null, followPause = 0;
 canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, r: rot.slice() }; setFollow(false); });
 canvas.addEventListener('pointermove', e => {
-  if (!drag) return;
-  const k = 0.25 / zoom;
+  if (!drag) return; const k = .25 / zoom;
   rot[0] = drag.r[0] + (e.clientX - drag.x) * k;
-  rot[1] = Math.max(-90, Math.min(90, drag.r[1] - (e.clientY - drag.y) * k));
+  if (view === 'globe') rot[1] = Math.max(-90, Math.min(90, drag.r[1] - (e.clientY - drag.y) * k));
 });
-canvas.addEventListener('pointerup', () => drag = null);
-canvas.addEventListener('pointercancel', () => drag = null);
-canvas.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.max(0.6, Math.min(8, zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); }, { passive: false });
+for (const x of ['pointerup', 'pointercancel']) canvas.addEventListener(x, () => { drag = null; });
+canvas.addEventListener('wheel', e => { if (!e.ctrlKey && !document.documentElement.classList.contains('inApp')) return; e.preventDefault(); setZoom(e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
+const setZoom = k => { zoom = Math.max(.7, Math.min(8, zoom * k)); };
 function setFollow(v) { follow = v; $('btnFollow').classList.toggle('on', v); }
-$('btnFollow').onclick = () => { setFollow(!follow); if (follow) highlight = null; };
-$('btnGlobe').onclick = () => setView('globe');
-$('btnFlat').onclick = () => setView('flat');
-$('btnZoomIn').onclick = () => zoom = Math.min(8, zoom * 1.3);
-$('btnZoomOut').onclick = () => zoom = Math.max(0.6, zoom / 1.3);
+$('btnFollow').onclick = () => { setFollow(!follow); if (follow) { pick = null; zoom = 1; if (view === 'flat') rot = [0, 0, 0]; } };
+$('btnGlobe').onclick = () => setView('globe'); $('btnFlat').onclick = () => setView('flat');
+$('btnZoomIn').onclick = () => setZoom(1.35); $('btnZoomOut').onclick = () => setZoom(1 / 1.35);
 
 // ---------- time controls ----------
-let scrubbing = false;
 function setMode(m) {
-  mode = m;
-  $('btnLive').classList.toggle('on', m === 'live');
-  $('btnPreview').classList.toggle('on', m === 'sim');
-  const b = $('modeBadge');
-  b.className = 'badge ' + (m === 'live' ? 'live' : 'sim');
-  b.textContent = m === 'live' ? 'Live' : 'Preview';
-  lastLogI = -1;
+  mode = m; lastDone = null; paint = null; sparks = [];
+  $('btnLive').classList.toggle('on', m === 'live'); $('btnPreview').classList.toggle('on', m === 'sim');
+  put('modeTag', m === 'live' ? 'Live' : 'Preview'); $('modeTag').className = m === 'live' ? '' : 'sim';
 }
-$('btnLive').onclick = () => setMode('live');
-$('btnPreview').onclick = () => { simTime = T0 - 20 * 60000; playing = true; $('btnPause').textContent = 'Pause'; setMode('sim'); setFollow(true); };
-$('heroPreview').onclick = () => { $('btnPreview').click(); $('tracker').scrollIntoView(); };
-$('btnPause').onclick = () => {
-  if (mode === 'live') { simTime = Date.now(); setMode('sim'); playing = false; }
-  else playing = !playing;
-  $('btnPause').textContent = playing ? 'Pause' : 'Play';
-};
-const scrub = $('scrub');
-scrub.addEventListener('input', () => {
-  scrubbing = true;
-  const S0 = T0 - 2 * 3600000, S1 = T1 + 3600000;
-  simTime = S0 + (S1 - S0) * scrub.value / 1000;
-  if (mode !== 'sim') { setMode('sim'); }
-  lastLogI = -1; updateUI();
-});
-scrub.addEventListener('change', () => scrubbing = false);
+const setPlay = v => { playing = v; put('btnPause', v ? 'Pause' : 'Play'); };
+$('btnLive').onclick = () => { setMode('live'); setPlay(true); updateUI(); };
+$('btnPreview').onclick = () => { simTime = T0 - 30 * MIN; setMode('sim'); setPlay(true); setFollow(true); updateUI(); };
+$('btnPause').onclick = () => { if (mode === 'live') { simTime = Date.now(); setMode('sim'); setPlay(false); } else setPlay(!playing); };
+$('scrub').addEventListener('input', () => { scrubbing = true; if (mode !== 'sim') { setMode('sim'); setPlay(false); } simTime = S0 + (S1 - S0) * $('scrub').value / 1000; paint = null; updateUI(); });
+$('scrub').addEventListener('change', () => { scrubbing = false; });
 
 // ---------- search ----------
-const search = $('search'), results = $('results');
-search.addEventListener('input', () => {
-  const q = search.value.trim().toLowerCase();
-  if (q.length < 2) { results.innerHTML = ''; return; }
-  const hits = R.filter(r => !r.home && r.key.includes(q)).slice(0, 6);
-  results.innerHTML = hits.length
-    ? hits.map(r => `<button data-i="${R.indexOf(r)}">${esc(r.n + ', ' + r.c)}<span>${esc(dayFmt.format(r.t))}</span></button>`).join('')
-    : '<p>Not on the main route, but Santa still visits. Try the nearest big city.</p>';
+$('search').addEventListener('input', () => {
+  const q = $('search').value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); put('found', '');
+  if (q.length < 2) { $('results').innerHTML = ''; return; }
+  const hits = P.filter(p => p.key.includes(q)).sort((a, b) => b.key.startsWith(q) - a.key.startsWith(q) || b.p - a.p).slice(0, 5);
+  $('results').innerHTML = hits.map(p => `<button data-i="${P.indexOf(p)}">${esc(p.n)}, ${esc(p.c)}<span>${esc(timeFmt.format(p.t))}</span></button>`).join('');
+  if (!hits.length) put('found', 'Not in the list. Try the nearest big city, or the country.');
 });
-results.addEventListener('click', e => {
-  const el = e.target.closest('[data-i]'); if (!el) return;
-  const r = R[+el.dataset.i];
-  highlight = r; setFollow(false);
-  rot = [-r.lng, view === 'globe' ? -r.lat : 0, 0]; zoom = Math.max(zoom, 1.6);
-  const left = r.t - now();
-  $('statusText').textContent = left > 0
-    ? `Santa should reach ${r.n} around ${fullFmt.format(r.t)} your time — in ${dur(left)}. Be asleep by then!`
-    : `Santa already visited ${r.n} at ${fullFmt.format(r.t)} your time.`;
+$('results').addEventListener('click', e => {
+  const b = e.target.closest('[data-i]'); if (!b) return; const p = pick = P[+b.dataset.i]; $('results').innerHTML = '';
+  setFollow(false); rot = [-p.lng, view === 'globe' ? -p.lat : 0, 0]; zoom = Math.max(zoom, 1.5);
+  const left = p.t - now();
+  put('found', left > 0 ? `${p.n} reaches midnight in ${dur(left)}: ${fullFmt.format(p.t)} on your clock (${utc(p.o)}).` : `${p.n} reached midnight at ${fullFmt.format(p.t)} on your clock (${utc(p.o)}).`);
 });
 
-// ---------- snow ----------
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const sc = $('snow'), sctx = sc.getContext('2d');
-let flakes = [];
-function snowResize() {
-  sc.width = innerWidth; sc.height = innerHeight;
-  flakes = Array.from({ length: Math.round(innerWidth / 14) }, () => ({ x: Math.random() * sc.width, y: Math.random() * sc.height, r: Math.random() * 1.8 + 0.4, v: Math.random() * 0.5 + 0.2, w: Math.random() * 6 }));
-}
-window.addEventListener('resize', snowResize);
-function snow() {
-  sctx.clearRect(0, 0, sc.width, sc.height);
-  sctx.fillStyle = 'rgba(255,255,255,.7)';
-  for (const f of flakes) {
-    f.y += f.v; f.x += Math.sin((f.y + f.w * 50) / 40) * 0.3;
-    if (f.y > sc.height) { f.y = -4; f.x = Math.random() * sc.width; }
-    sctx.beginPath(); sctx.arc(f.x, f.y, f.r, 0, 7); sctx.fill();
-  }
-}
-
-// ---------- timeline of the night ----------
-const zoneList = [];
-R.forEach((r, i) => {
-  if (r.home) return;
-  let z = zoneList.at(-1);
-  if (!z || z.o !== r.o) zoneList.push(z = { o: r.o, first: i, last: i, cities: [] });
-  z.last = i; z.cities.push(r);
-});
-const maxN = Math.max(...zoneList.map(z => z.cities.length));
-const offLbl = o => 'UTC' + (o >= 0 ? '+' : '−') + Math.floor(Math.abs(o) / 60) + (Math.abs(o) % 60 ? ':' + String(Math.abs(o) % 60).padStart(2, '0') : '');
-$('zones').innerHTML = zoneList.map((z, k) => {
-  const top = [...z.cities].sort((a, b) => b.p - a.p).slice(0, 3).map(c => c.n).join(', ');
-  return `<div class="zone" id="z${k}"><span class="off">${offLbl(z.o)}</span><span class="when">${esc(dayFmt.format(R[z.first].t))}</span>` +
-    `<span class="bar"><i style="width:${Math.max(8, z.cities.length / maxN * 100)}%"></i><em>${esc(top)}</em></span><span class="n">${z.cities.length}</span></div>`;
-}).join('');
-let zoneNow = -2;
-function markZones(s) {
-  const idx = s.phase === 'pre' ? -1 : s.phase === 'done' ? zoneList.length : zoneList.findIndex(z => s.i <= z.last);
-  if (idx === zoneNow) return; zoneNow = idx;
-  zoneList.forEach((z, k) => { const el = $('z' + k); el.classList.toggle('done', k < idx); el.classList.toggle('now', k === idx); });
-}
-$('fStops').textContent = fmt(R.length - 2);
-$('fCountries').textContent = fmt(new Set(R.filter(r => !r.home).map(r => r.c)).size);
-$('fZones').textContent = zoneList.length;
-$('fKm').textContent = fmt(cumD.at(-1));
-
-// ---------- main loop ----------
-let uiAcc = 0;
-function frame(ts) {
-  const dt = ts - lastTick; lastTick = ts;
-  if (mode === 'sim' && playing && !scrubbing) {
-    simTime += dt * +$('speed').value;
-    if (simTime > T1 + 3600000) simTime = T1 + 3600000;
-  }
-  uiAcc += dt;
-  if (uiAcc > 200) { uiAcc = 0; updateUI(); }
-  draw(); if (!calm) snow();
+// ---------- loop ----------
+addEventListener('resize', resize); resize(); updateUI();
+document.documentElement.dataset.ready = '1';
+let acc = 0; lastTick = performance.now();
+requestAnimationFrame(function frame(ts) {
+  const dt = Math.max(0, Math.min(1000, ts - lastTick)); lastTick = ts;
+  if (mode === 'sim' && playing && !scrubbing) simTime = Math.min(S1, simTime + dt * +$('speed').value);
+  acc += dt; if (acc > (mode === 'sim' ? 60 : 200)) { acc = 0; updateUI(); }
+  draw(); if (!calm) skyFrame(ts);
   requestAnimationFrame(frame);
-}
-resize(); snowResize(); updateUI();
-requestAnimationFrame(frame);
+});
 })();

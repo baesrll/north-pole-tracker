@@ -1,26 +1,28 @@
-# North Pole Tracker
+# Midnight Tracker
 
-A live Santa sleigh tracker for Windows, built with Electron. It runs fully offline and the map data is bundled.
+A New Year countdown that follows midnight around the world, as a website and a Windows app.
 
-**[Download for Windows](https://github.com/baesrll/north-pole-tracker/raw/main/downloads/NorthPoleTracker-Portable-1.2.0.exe)**: open the `.exe`, nothing to install. The app isn't signed, so Windows may warn you the first time: click **More info**, then **Run anyway**.
+**[Download for Windows](https://github.com/baesrll/north-pole-tracker/raw/main/downloads/MidnightTracker-Portable-2.0.0.exe)**: open the `.exe`, nothing to install. The app isn't signed, so Windows may warn you the first time: click **More info**, then **Run anyway**.
 
-![North Pole Tracker showing Santa at the North Pole over a snowy village](docs/screenshot.png)
+![Midnight Tracker counting down to New Year over a city skyline](docs/screenshot.png)
 
-- 3D globe (drag to spin, scroll to zoom) or flat map, with the day/night line
-- Countdown to liftoff (Dec 24, 10:00 UTC) and to Santa's return home
-- 647 stops in 200+ countries, timed for local midnight from UTC+13 west to UTC-11
-- Live counters: gifts, cookies, distance, speed, stops, reindeer energy
-- Santa Radio: scripted sleigh chatter that follows the flight, with spoken voices and a transcript
-- North Pole Cam: an animated village, runway and workshop that change through the night (both are pretend)
-- "When will Santa visit me?" city search with your local arrival time
-- Preview mode with a time slider to watch the whole flight before Christmas Eve
+- Big countdown to midnight in your own time zone, with fireworks
+- Globe or flat map that turns gold as the New Year moves west, from Kiritimati (UTC+14) to Baker Island (UTC-12)
+- 690 places in 38 time zones, with a search for any city's midnight
+- Preview the whole night with a time slider
+- Links to live webcams in eight cities. They open on the operators' own websites (EarthCam and SkylineWebcams) and need internet; the rest of the app works offline
 
 ## Run / build
     npm install
     npm start            # run the app
-    npm run route        # regenerate app/route.js (city list & timings)
-    npm run dist:win     # build dist/NorthPoleTracker-Portable-1.2.0.exe
+    npm run places       # regenerate website/places.json
+    npm run dist:win     # build dist/MidnightTracker-Portable-2.0.0.exe
 
-The website version is in `website/`. Serve that folder with any static web server.
+`npm run art` redraws the skyline and icon, and needs Playwright and Python 3.
 
-The route and timings are a playful estimate, not real flight data. Map data: Natural Earth.
+The app shows the files in `website/`, so there is one copy of the code. To swap a webcam, edit `website/cams.js`.
+
+## The Santa version
+This project began as North Pole Tracker, a Santa tracker for Christmas Eve. Its code is at [commit c934ae5](https://github.com/baesrll/north-pole-tracker/tree/c934ae5), with [the last Windows app](https://github.com/baesrll/north-pole-tracker/raw/c934ae5/downloads/NorthPoleTracker-Portable-1.2.0.exe).
+
+Map data: Natural Earth. Fonts: Limelight and Outfit (SIL Open Font License).

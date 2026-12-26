@@ -1,15 +1,16 @@
 {
-  "name": "north-pole-tracker",
-  "version": "1.2.0",
-  "description": "Live Santa sleigh tracker for Christmas Eve",
+  "name": "midnight-tracker",
+  "version": "2.0.0",
+  "description": "New Year countdown that follows midnight around the world",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "route": "node scripts/genroute.js",
+    "places": "node scripts/genplaces.js",
+    "art": "node website/tools/render.js",
     "dist:win": "electron-builder --win portable --x64 --publish never"
   },
   "keywords": [],
-  "author": "North Pole Tracker",
+  "author": "Midnight Tracker",
   "license": "ISC",
   "devDependencies": {
     "electron": "^33.4.11",
@@ -20,13 +21,14 @@
     "world-atlas": "^2"
   },
   "dependencies": {},
-  "productName": "North Pole Tracker",
+  "productName": "Midnight Tracker",
   "build": {
-    "appId": "com.northpole.tracker",
-    "productName": "North Pole Tracker",
+    "appId": "com.midnight.tracker",
+    "productName": "Midnight Tracker",
     "files": [
       "main.js",
-      "app/**/*",
+      "website/**/*",
+      "!website/tools",
       "build/icon.png"
     ],
     "win": {
@@ -37,7 +39,7 @@
       "signAndEditExecutable": true
     },
     "portable": {
-      "artifactName": "NorthPoleTracker-Portable-${version}.exe"
+      "artifactName": "MidnightTracker-Portable-${version}.exe"
     },
     "directories": {
       "output": "dist"
