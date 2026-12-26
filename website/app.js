@@ -81,7 +81,19 @@ function tzOffset(tz) {                          // minutes from UTC at the New 
   return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - MID) / MIN);
 }
 const cams = window.CAMS.map(c => ({ ...c, t: at(tzOffset(c.tz)), f: new Intl.DateTimeFormat(undefined, { timeZone: c.tz, hour: 'numeric', minute: '2-digit' }) }));
-$('camGrid').innerHTML = cams.map((c, i) => `<article class="cam"><h3>${esc(c.city)}</h3><p>${esc(c.view)}</p><p class="t" id="ct${i}"></p><p class="m" id="cm${i}"></p><a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener">Open on ${esc(c.by)}</a>${c.yt ? `<a class="btn ghost" href="${esc(c.yt)}" target="_blank" rel="noopener">Open on YouTube</a>` : ''}</article>`).join('');
+// YouTube's player only runs on the public site: claude.ai blocks it, and so does the app's security policy.
+const CAN_PLAY = /(^|\.)github\.io$|^127\.0\.0\.1$/.test(location.hostname);
+const video = c => CAN_PLAY ? (/[?&]v=([\w-]{11})/.exec(c.yt || c.url) || [])[1] : undefined;
+const link = (url, by, ghost) => `<a class="btn${ghost ? ' ghost' : ''}" href="${esc(url)}" target="_blank" rel="noopener">Open on ${esc(by)}</a>`;
+$('camGrid').innerHTML = cams.map((c, i) => `<article class="cam"><h3>${esc(c.city)}</h3><p>${esc(c.view)}</p><p class="t" id="ct${i}"></p><p class="m" id="cm${i}"></p>${video(c) ? `<button class="btn" data-cam="${i}">Watch here</button>` : ''}${link(c.url, c.by, video(c))}${c.yt && !video(c) ? link(c.yt, 'YouTube', true) : ''}</article>`).join('');
+$('camGrid').addEventListener('click', e => {
+  const b = e.target.closest('[data-cam]'); if (!b) return;
+  const c = cams[+b.dataset.cam];
+  put('playerName', `${c.city}, ${c.view}`); $('playerLink').href = c.yt || c.url;
+  $('playerBox').innerHTML = `<iframe src="https://www.youtube.com/embed/${video(c)}?autoplay=1&amp;mute=1&amp;playsinline=1" title="${esc(c.city)}, ${esc(c.view)}: live webcam" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+  $('player').hidden = false; $('player').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+});
+$('playerClose').onclick = () => { $('playerBox').innerHTML = ''; $('player').hidden = true; };
 function camTimes() {
   const n = Date.now();
   cams.forEach((c, i) => { put('ct' + i, c.f.format(n)); put('cm' + i, n < c.t ? 'Midnight in ' + dur(c.t - n) : `In ${NY} already`); });
