@@ -93,6 +93,7 @@ $('camGrid').addEventListener('click', e => {
   $('playerBox').innerHTML = `<iframe src="https://www.youtube.com/embed/${video(c)}?autoplay=1&amp;mute=1&amp;playsinline=1" title="${esc(c.city)}, ${esc(c.view)}: live webcam" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
   $('player').hidden = false; $('player').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
 });
+if (CAN_PLAY) put('camHow', 'Press “Watch here” to play a camera on this page. The other buttons open its operator’s website or YouTube channel.');
 $('playerClose').onclick = () => { $('playerBox').innerHTML = ''; $('player').hidden = true; };
 function camTimes() {
   const n = Date.now();
