@@ -81,7 +81,7 @@ function tzOffset(tz) {                          // minutes from UTC at the New 
   return Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - MID) / MIN);
 }
 const cams = window.CAMS.map(c => ({ ...c, t: at(tzOffset(c.tz)), f: new Intl.DateTimeFormat(undefined, { timeZone: c.tz, hour: 'numeric', minute: '2-digit' }) }));
-$('camGrid').innerHTML = cams.map((c, i) => `<article class="cam"><h3>${esc(c.city)}</h3><p>${esc(c.view)}</p><p class="t" id="ct${i}"></p><p class="m" id="cm${i}"></p><a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener">Open on ${esc(c.by)}</a></article>`).join('');
+$('camGrid').innerHTML = cams.map((c, i) => `<article class="cam"><h3>${esc(c.city)}</h3><p>${esc(c.view)}</p><p class="t" id="ct${i}"></p><p class="m" id="cm${i}"></p><a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener">Open on ${esc(c.by)}</a>${c.yt ? `<a class="btn ghost" href="${esc(c.yt)}" target="_blank" rel="noopener">Open on YouTube</a>` : ''}</article>`).join('');
 function camTimes() {
   const n = Date.now();
   cams.forEach((c, i) => { put('ct' + i, c.f.format(n)); put('cm' + i, n < c.t ? 'Midnight in ' + dur(c.t - n) : `In ${NY} already`); });
