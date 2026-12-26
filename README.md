@@ -2,7 +2,7 @@
 
 A New Year countdown that follows midnight around the world, as a website and a Windows app.
 
-**[Download for Windows](https://github.com/baesrll/north-pole-tracker/raw/main/downloads/MidnightTracker-Portable-2.0.0.exe)**: open the `.exe`, nothing to install. The app isn't signed, so Windows may warn you the first time: click **More info**, then **Run anyway**.
+**[Download for Windows](https://github.com/baesrll/north-pole-tracker/raw/main/downloads/MidnightTracker-Portable-2.1.0.exe)**: open the `.exe`, nothing to install. The app isn't signed, so Windows may warn you the first time: click **More info**, then **Run anyway**.
 
 ![Midnight Tracker counting down to New Year over a city skyline](docs/screenshot.png)
 
@@ -10,13 +10,13 @@ A New Year countdown that follows midnight around the world, as a website and a 
 - Globe or flat map that turns gold as the New Year moves west, from Kiritimati (UTC+14) to Baker Island (UTC-12)
 - 690 places in 38 time zones, with a search for any city's midnight
 - Preview the whole night with a time slider
-- Links to live webcams in eight cities. They open on the operators' own websites (EarthCam and SkylineWebcams) and need internet; the rest of the app works offline
+- Links to live webcams in nine cities. They open on the operators' websites or YouTube channel (EarthCam and SkylineWebcams) and need internet; the rest of the app works offline
 
 ## Run / build
     npm install
     npm start            # run the app
     npm run places       # regenerate website/places.json
-    npm run dist:win     # build dist/MidnightTracker-Portable-2.0.0.exe
+    npm run dist:win     # build dist/MidnightTracker-Portable-2.1.0.exe
 
 `npm run art` redraws the skyline and icon, and needs Playwright and Python 3.
 
