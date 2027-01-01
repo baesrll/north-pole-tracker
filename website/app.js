@@ -121,7 +121,7 @@ $('camGrid').addEventListener('click', e => {
   const b = e.target.closest('[data-cam]'); if (!b) return;
   const c = cams[+b.dataset.cam], name = `${c.city}, ${c.view}`;
   if (c.hls) { openPlayer(name, 'Live stream.', c.url, `Open on ${c.by}`); return playHls(c.hls); }
-  openPlayer(name, 'EarthCam’s live stream, shown in YouTube’s player. If it doesn’t start,', c.yt || c.url, 'open it on YouTube.');
+  openPlayer(name, `Live stream from ${c.ch}, shown in YouTube’s player. If it doesn’t start,`, c.yt || c.url, 'open it on YouTube.');
   $('playerBox').innerHTML = `<iframe src="https://www.youtube.com/embed/${video(c)}?autoplay=1&amp;mute=1&amp;playsinline=1" title="${esc(name)}: live webcam" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
 });
 $('hlsForm').addEventListener('submit', e => {

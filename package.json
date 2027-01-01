@@ -1,6 +1,6 @@
 {
   "name": "midnight-tracker",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "New Year countdown that follows midnight around the world",
   "main": "main.js",
   "scripts": {
