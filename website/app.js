@@ -84,17 +84,54 @@ const cams = window.CAMS.map(c => ({ ...c, t: at(tzOffset(c.tz)), f: new Intl.Da
 // YouTube's player only runs on the public site: claude.ai blocks it, and so does the app's security policy.
 const CAN_PLAY = /(^|\.)github\.io$|^127\.0\.0\.1$/.test(location.hostname);
 const video = c => CAN_PLAY ? (/[?&]v=([\w-]{11})/.exec(c.yt || c.url) || [])[1] : undefined;
+const canWatch = c => !!(CAN_PLAY && c.hls || video(c));
 const link = (url, by, ghost) => `<a class="btn${ghost ? ' ghost' : ''}" href="${esc(url)}" target="_blank" rel="noopener">Open on ${esc(by)}</a>`;
-$('camGrid').innerHTML = cams.map((c, i) => `<article class="cam"><h3>${esc(c.city)}</h3><p>${esc(c.view)}</p><p class="t" id="ct${i}"></p><p class="m" id="cm${i}"></p>${video(c) ? `<button class="btn" data-cam="${i}">Watch here</button>` : ''}${link(c.url, c.by, video(c))}${c.yt && !video(c) ? link(c.yt, 'YouTube', true) : ''}</article>`).join('');
+$('camGrid').innerHTML = cams.map((c, i) => `<article class="cam"><h3>${esc(c.city)}</h3><p>${esc(c.view)}</p><p class="t" id="ct${i}"></p><p class="m" id="cm${i}"></p>${canWatch(c) ? `<button class="btn" data-cam="${i}">Watch here</button>` : ''}${link(c.url, c.by, canWatch(c))}${c.yt && !video(c) ? link(c.yt, 'YouTube', true) : ''}</article>`).join('');
+let hls = null, turn = 0;
+function closePlayer() { turn++; if (hls) { hls.destroy(); hls = null; } $('playerBox').innerHTML = ''; $('player').hidden = true; }
+function openPlayer(name, note, url, label) {
+  closePlayer(); put('playerName', name); put('playerNote', note);
+  const a = $('playerLink'); a.hidden = !url; if (url) { a.href = url; a.textContent = label; }
+  $('player').hidden = false; $('player').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+}
+let hlsLib = null;
+const loadHls = () => hlsLib ||= new Promise((ok, no) => {     // the library loads only when a stream is played
+  const e = document.createElement('script'); e.src = 'vendor/hls.min.js'; e.onload = ok; e.onerror = () => { hlsLib = null; e.remove(); no(); }; document.head.append(e);
+});
+async function playHls(src) {
+  const mine = turn, v = document.createElement('video'), good = $('playerNote').textContent;
+  const fail = () => { if (mine === turn) put('playerNote', 'This stream didn’t play. It may be offline, or its owner may not allow it on other websites.'); };
+  v.controls = v.muted = v.autoplay = v.playsInline = true; v.setAttribute('aria-label', $('playerName').textContent);
+  v.onplaying = () => { if (mine === turn) put('playerNote', good); };
+  $('playerBox').append(v); put('playerNote', 'Connecting to the stream…');
+  try { await loadHls(); } catch { return fail(); }
+  if (mine !== turn) return;
+  if (window.Hls.isSupported()) {
+    hls = new window.Hls(); let repairs = 0;
+    hls.on(window.Hls.Events.ERROR, (_, d) => {
+      if (!d.fatal) return;
+      if (d.type === window.Hls.ErrorTypes.MEDIA_ERROR && repairs++ < 2) hls.recoverMediaError(); else fail();
+    });
+    hls.loadSource(src); hls.attachMedia(v);
+  } else if (v.canPlayType('application/vnd.apple.mpegurl')) { v.onerror = fail; v.src = src; }   // iPhone plays HLS itself
+  else return fail();
+  v.play().catch(() => {});
+}
 $('camGrid').addEventListener('click', e => {
   const b = e.target.closest('[data-cam]'); if (!b) return;
-  const c = cams[+b.dataset.cam];
-  put('playerName', `${c.city}, ${c.view}`); $('playerLink').href = c.yt || c.url;
-  $('playerBox').innerHTML = `<iframe src="https://www.youtube.com/embed/${video(c)}?autoplay=1&amp;mute=1&amp;playsinline=1" title="${esc(c.city)}, ${esc(c.view)}: live webcam" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
-  $('player').hidden = false; $('player').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+  const c = cams[+b.dataset.cam], name = `${c.city}, ${c.view}`;
+  if (c.hls) { openPlayer(name, 'Live stream.', c.url, `Open on ${c.by}`); return playHls(c.hls); }
+  openPlayer(name, 'EarthCam’s live stream, shown in YouTube’s player. If it doesn’t start,', c.yt || c.url, 'open it on YouTube.');
+  $('playerBox').innerHTML = `<iframe src="https://www.youtube.com/embed/${video(c)}?autoplay=1&amp;mute=1&amp;playsinline=1" title="${esc(name)}: live webcam" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
 });
-if (CAN_PLAY) put('camHow', 'Press “Watch here” to play a camera on this page. The other buttons open its operator’s website or YouTube channel.');
-$('playerClose').onclick = () => { $('playerBox').innerHTML = ''; $('player').hidden = true; };
+$('hlsForm').addEventListener('submit', e => {
+  e.preventDefault(); let u = null; try { u = new URL($('hlsUrl').value.trim()); } catch {}
+  const secure = u && (u.protocol === 'https:' || u.hostname === '127.0.0.1');
+  if (!secure || !/\.m3u8$/i.test(u.pathname)) return put('hlsMsg', 'Please paste a full link that starts with https:// and has .m3u8 at the end of its address.');
+  put('hlsMsg', ''); openPlayer('Your stream', `Playing from ${u.hostname}.`); playHls(u.href);
+});
+if (CAN_PLAY) { $('hlsForm').hidden = false; put('camHow', 'Press “Watch here” to play a camera on this page. The other buttons open its operator’s website or YouTube channel.'); }
+$('playerClose').onclick = closePlayer;
 function camTimes() {
   const n = Date.now();
   cams.forEach((c, i) => { put('ct' + i, c.f.format(n)); put('cm' + i, n < c.t ? 'Midnight in ' + dur(c.t - n) : `In ${NY} already`); });

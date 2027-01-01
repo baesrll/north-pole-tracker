@@ -22,7 +22,7 @@ A New Year countdown that follows midnight around the world, as a website and a 
 
 `npm run art` redraws the skyline and icon, and needs Playwright and Python 3.
 
-The app shows the files in `website/`, so there is one copy of the code. To swap a webcam, edit `website/cams.js`.
+The app shows the files in `website/`, so there is one copy of the code. To swap a webcam, edit `website/cams.js`. Add an `hls` link there to play an HLS (`.m3u8`) stream on the public website, using [hls.js](https://github.com/video-dev/hls.js) (Apache 2.0).
 
 The public website is served from the `gh-pages` branch. After changing `website/`, run `git subtree split --prefix=website -b gh-pages` and push that branch.
 
