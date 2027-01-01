@@ -1,5 +1,6 @@
 // Live cameras, in the order their cities reach midnight. Every link goes to the camera operator's own page.
 // To swap a camera, change its url and by. yt adds a second button for the same place on YouTube. tz must be an IANA time zone name.
+// hls: 'https://.../stream.m3u8' plays an HLS stream on the public website. Only use streams whose owner allows it.
 window.CAMS = [
   { city: 'Sydney', view: 'Harbour Bridge', tz: 'Australia/Sydney', by: 'SkylineWebcams', url: 'https://www.skylinewebcams.com/webcam/australia/new-south-wales/sydney/harbour-bridge.html' },
   { city: 'Tokyo', view: 'Streets of Shibuya', tz: 'Asia/Tokyo', by: 'SkylineWebcams', url: 'https://www.skylinewebcams.com/en/webcam/japan/kanto/tokyo/streets-of-shibuya.html' },
